@@ -64,8 +64,8 @@ requests = adafruit_requests.Session(pool, ssl.create_default_context())
 # Constants
 IO_POST_TIME = 60*20 # 20 min 
 LOOP_INTERVAL = 60*2 # 2 min
-TEMP_LIMIT = -15  #-15 celsius or 22.5
-WAITING_TIME = 60*60 # Waits this time before sending alarm when high temp. is detected
+TEMP_LIMIT = -15  #-15 Celsius. Depends on the Freezer temperature control.
+WAITING_TIME = 60*70 # Waits this time before sending alarm when high temp. is detected
 RETRY_TIMES = 5 # number of times to attempt to post
 # LED colors
 BLANK = (0, 0, 0)
@@ -86,8 +86,6 @@ IO_ALERT_FEED = 'freezer-temperature-alert'
 # Turn on the internal blue LED
 #feathers2.led_set(True)
 
-# Blink blue LED
-#feathers2.led_blink()
 
 def set_led(color=BLANK):
     dotstar[0] = color
@@ -111,7 +109,7 @@ print(f'all> {wifi.radio.mac_address}')
 # Uncomment below to scan and show available networks. 
 # Note: If using Web Workflow, scanning for networks as done below may cause
 # conflicts. Uncomment the line on top of the script 
-# (wifi.radio.stop_scanning_networks() )to stop scanning for 
+# (wifi.radio.stop_scanning_networks()) to stop scanning for 
 # networks from the beginning. 
 #print("Available WiFi networks:")
 #for network in wifi.radio.start_scanning_networks():
@@ -176,8 +174,6 @@ def post_adafruit(feed, data):
             print(f"Failed to post data to Adafruit.IO\nError: {e}\nTried {t} of 5 times.")
             time.sleep(10)
             t += 1
-            #print('Resetting board...')
-            #supervisor.reload()
             continue
             
     # Response = None
@@ -213,8 +209,6 @@ def post_boolean_homebridge(sensor, state):
             print(f'Tried {t} of {RETRY_TIMES} times.')
             time.sleep(10)
             t += 1
-            #print('Resetting board...')
-            #supervisor.reload()
             continue
 
     #response = None
@@ -250,8 +244,6 @@ def post_numeric_homebridge(sensor, value):
             print(f'Tried {t} of {RETRY_TIMES} times.')
             time.sleep(10)
             t += 1
-            #print('Resetting board...')
-            #supervisor.reload()
             continue
             
     #response = None
