@@ -15,7 +15,18 @@ except ImportError:
 
 
 def adafruit(feed, data, retry_times):
+    '''
+    Sends data to Adafruit.IO
+    
+    Parameter:
+    feed: Adafruit.IO feed.
+    data: Value to post. float.
+    retry_times: number of times to retry before continuing. Integer.
+
+    '''
+
     result = False
+
     # Tries several times to post to Adafruit. If it fails after so many times
     # it just continues. Adafruit.IO seems to have issues after a couple of 
     # days posting data to it.
@@ -54,6 +65,7 @@ def boolean_homebridge(sensor, state, retry_times):
     Parameter:
     sensor: sensor ID as defined on the Homebridge configuration file. String.
     state: can be either 'true' or 'false'.
+    retry_times: number of times to retry before continuing. Integer.
     '''
 
     # Tries several times to post. If it fails after so many times
@@ -87,6 +99,7 @@ def numeric_homebridge(sensor, value, retry_times):
     Parameter:
     sensor: sensor ID as defined on the Homebridge configuration file. String.
     value: numeric value. Float or Int.
+    retry_times: number of times to retry before continuing. Integer.
     '''
 
     # Tries several times to post. If it fails after so many times

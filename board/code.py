@@ -45,7 +45,7 @@ while True:
 IO_POST_TIME = 60*20 # 20 min 
 LOOP_INTERVAL = 60*2 # 2 min
 TEMP_LIMIT = -15  #-15 Celsius. Depends on the Freezer temperature control.
-WAITING_TIME = 60*40 # Seconds. Waits this time before sending alarm when high temp. is detected
+WAITING_TIME = 60*5 # Seconds. Waits this time before sending alarm when high temp. is detected
 RETRY_TIMES = 5 # number of times to attempt to post
 
 '''
@@ -99,13 +99,14 @@ high_temp_time = time.monotonic()
 alert_timer_started = False
 alert_state_change = False
 first_pass = True
-
-
+# Resets Adafruit Temp Alert on each board reset
+# disabled by default so that even if there is a problem with the board
+# after alert was sent, that last state is kept at Adafruit.IO
+#post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
 
 while True:
             
     print('--------------------')
-
     while True:
         try:
             temperature_value = thermistor.get_temperature()
@@ -114,7 +115,7 @@ while True:
         except (OSError) as error:
             print('Failed reading temperature. Retrying...')
             print(f'Error: {error}')
-            set_led(BLUE)
+            #set_led(BLUE)
             time.sleep(2)
             continue
 
@@ -127,7 +128,7 @@ while True:
     now = time.monotonic()
 
     # Send temperature information to Adafruit.IO
-    # only at a predefined time interval (IO_POST_TIME).
+    # only at a predefined time (IO_POST_TIME) interval or on first pass.
     if (now - last_post >= IO_POST_TIME) or first_pass:
 
         last_post = now
@@ -155,7 +156,7 @@ while True:
             #gc.collect()
             post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
             #gc.collect()
-            color_blink()
+            #color_blink()
         
         else:
             print(f'High temperature!.\nIt has not lasted more than the waiting time ({WAITING_TIME} secs.)')
