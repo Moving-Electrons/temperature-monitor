@@ -1,0 +1,115 @@
+# Helper file
+import adafruit_requests
+import ssl
+import wifi_connection
+import time
+
+pool = wifi_connection.create_pool()
+requests = adafruit_requests.Session(pool, ssl.create_default_context())
+
+try:
+    from secrets import secrets
+except ImportError:
+    print("Post secrets are kept in secrets.py, please add them there!")
+    raise
+
+
+def adafruit(feed, data, retry_times):
+    result = False
+    # Tries several times to post to Adafruit. If it fails after so many times
+    # it just continues. Adafruit.IO seems to have issues after a couple of 
+    # days posting data to it.
+    t = 1
+    while t <= retry_times:
+        try:            
+            print('Posting data to adafruit.io... ')
+            
+            payload = {"value": data}
+            response = requests.post(
+                "https://io.adafruit.com/api/v2/"
+                + secrets["aio_username"]
+                + "/feeds/"
+                + feed
+                + "/data",
+                json=payload,
+                headers={"X-AIO-KEY": secrets["aio_key"]},
+            )
+            print(f'Adafruit.io response: {response.json()}')
+            response.close()
+            print('OK')
+            result = True
+            break
+
+        except Exception as e:
+            print(f"Failed to post data to Adafruit.IO\nError: {e}\nTried {t} of {retry_times} times.")
+            time.sleep(10)
+            t += 1
+            continue
+            
+    return result
+
+def boolean_homebridge(sensor, state, retry_times):
+    '''
+    Sends data to Homebridge.
+    Parameter:
+    sensor: sensor ID as defined on the Homebridge configuration file. String.
+    state: can be either 'true' or 'false'.
+    '''
+
+    # Tries several times to post. If it fails after so many times
+    # it just continues. 
+    t = 1
+    while t <= retry_times:
+        try:
+            print('Posting boolean data to Homebridge... ')
+            
+            payload = f"http://{secrets['server_ip']}/?accessoryId={sensor}&state={state}"
+            response = requests.get(payload)
+            print(f'Homebridge response: {response.json()}')
+            response.close()
+            print('OK')
+            break
+
+        #except (ValueError, RuntimeError) as e:
+        except Exception as e:
+            print(f'Failed to post boolean to homebridge\nError: {e}')
+            print(f'Tried {t} of {retry_times} times.')
+            time.sleep(10)
+            t += 1
+            continue
+
+    #response = None
+    return
+
+def numeric_homebridge(sensor, value, retry_times):
+    '''
+    Sends numeric value to Homebridge.
+    Parameter:
+    sensor: sensor ID as defined on the Homebridge configuration file. String.
+    value: numeric value. Float or Int.
+    '''
+
+    # Tries several times to post. If it fails after so many times
+    # it just continues. 
+    t = 1
+    while t <= retry_times: 
+        try:
+            print('Posting numeric data to Homebridge... ')
+            
+            payload = f"http://{secrets['server_ip']}/?accessoryId={sensor}&value={value}"
+            response = requests.get(payload)
+            print(f'Homebridge response: {response.json()}')
+            response.close()
+            print('OK')
+            break
+
+        #except (ValueError, RuntimeError) as e:
+        except Exception as e:
+            print(f'Failed to post numeric to homebridge\nError: {e}')
+            print(f'Tried {t} of {retry_times} times.')
+            time.sleep(10)
+            t += 1
+            continue
+            
+    #response = None
+    return
