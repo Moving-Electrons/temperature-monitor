@@ -42,10 +42,10 @@ while True:
 
 
 # Constants
-IO_POST_TIME = 60*20 # 20 min 
+IO_POST_TIME = 60*10 # 10 min 
 LOOP_INTERVAL = 60*2 # 2 min
 TEMP_LIMIT = -15  #-15 Celsius. Depends on the Freezer temperature control.
-WAITING_TIME = 60*5 # Seconds. Waits this time before sending alarm when high temp. is detected
+WAITING_TIME = 60*40 # Seconds. Waits this time before sending alarm when high temp. is detected
 RETRY_TIMES = 5 # number of times to attempt to post
 
 '''
@@ -102,7 +102,7 @@ first_pass = True
 # Resets Adafruit Temp Alert on each board reset
 # disabled by default so that even if there is a problem with the board
 # after alert was sent, that last state is kept at Adafruit.IO
-#post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
+post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
 
 while True:
             
