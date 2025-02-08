@@ -1,17 +1,31 @@
 # Helper file
 import adafruit_requests
 import ssl
-import wifi_connection
 import time
+
+import wifi_connection
+
+
+connected = False
 
 pool = wifi_connection.create_pool()
 requests = adafruit_requests.Session(pool, ssl.create_default_context())
+
+if pool != None:
+    connected = True
+
 
 try:
     from secrets import secrets
 except ImportError:
     print("Post secrets are kept in secrets.py, please add them there!")
     raise
+
+def connection():
+    '''
+    Simply returns true if connected to WiFi
+    '''
+    return connected
 
 
 def adafruit(feed, data, retry_times):
@@ -68,6 +82,8 @@ def boolean_homebridge(sensor, state, retry_times):
     retry_times: number of times to retry before continuing. Integer.
     '''
 
+    result = False
+
     # Tries several times to post. If it fails after so many times
     # it just continues. 
     t = 1
@@ -80,6 +96,7 @@ def boolean_homebridge(sensor, state, retry_times):
             print(f'Homebridge response: {response.json()}')
             response.close()
             print('OK')
+            result = True
             break
 
         #except (ValueError, RuntimeError) as e:
@@ -90,8 +107,7 @@ def boolean_homebridge(sensor, state, retry_times):
             t += 1
             continue
 
-    #response = None
-    return
+    return result
 
 def numeric_homebridge(sensor, value, retry_times):
     '''
@@ -101,6 +117,8 @@ def numeric_homebridge(sensor, value, retry_times):
     value: numeric value. Float or Int.
     retry_times: number of times to retry before continuing. Integer.
     '''
+
+    result = False
 
     # Tries several times to post. If it fails after so many times
     # it just continues. 
@@ -114,6 +132,7 @@ def numeric_homebridge(sensor, value, retry_times):
             print(f'Homebridge response: {response.json()}')
             response.close()
             print('OK')
+            result = True
             break
 
         #except (ValueError, RuntimeError) as e:
@@ -124,5 +143,4 @@ def numeric_homebridge(sensor, value, retry_times):
             t += 1
             continue
             
-    #response = None
-    return
+    return result

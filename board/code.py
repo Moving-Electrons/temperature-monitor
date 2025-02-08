@@ -9,7 +9,8 @@ import supervisor
 
 import feathers2
 import post
-import thermistor
+import measurements
+from oled_display import OledDisplay
 
 
 
@@ -43,8 +44,8 @@ while True:
 
 # Constants
 IO_POST_TIME = 60*10 # 10 min 
-LOOP_INTERVAL = 60*2 # 2 min
-TEMP_LIMIT = -15  #-15 Celsius. Depends on the Freezer temperature control.
+LOOP_INTERVAL = 60*1 # 1 min
+TEMP_LIMIT = 1  # Originally -15 Celsius. CHANGE Depends on the Freezer temperature control. 
 WAITING_TIME = 60*40 # Seconds. Waits this time before sending alarm when high temp. is detected
 RETRY_TIMES = 5 # number of times to attempt to post
 
@@ -94,22 +95,46 @@ def color_blink(color=(255,0,0)):
 set_led()
 '''
 
+display = OledDisplay()
+
+
+display.add_image("/images/sf-battery-22x10.bmp", (22,10), (78,0))
+battery_info = display.text_area((103,5))
+
+ada_info = display.text_area((0, 25), "Ada: -- |")
+home_info = display.text_area((68, 25), "Home: --")
+
+
+display.add_image("/images/sf-thermometer-30x29.bmp", (30,29), (0,35))
+temp_info = display.text_area((45,49), ".....", 2)
+
+if post.connection() == True:
+    display.add_image("/images/sf-wifi-14x11.bmp", (14,11), (0,0))
+
+
+
 last_post = time.monotonic()
 high_temp_time = time.monotonic()
 alert_timer_started = False
 alert_state_change = False
 first_pass = True
+
 # Resets Adafruit Temp Alert on each board reset
 # disabled by default so that even if there is a problem with the board
 # after alert was sent, that last state is kept at Adafruit.IO
-post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
+# CHANGE
+ada_resp = post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
 
 while True:
+
+    batt_percent = measurements.get_batt_percentage()
+    battery_info.text = f"{batt_percent:.0f}%"
+
             
     print('--------------------')
     while True:
         try:
-            temperature_value = thermistor.get_temperature()
+            temperature_value = measurements.get_freezer_temperature()
             break
 
         except (OSError) as error:
@@ -135,8 +160,8 @@ while True:
         
         print('Posting temperature to Adafruit.IO... ')
         print(f'Temperature: {temperature_value} °C')
-        post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
-        
+        ada_resp = post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
+
 
     if high_temperature:
 
@@ -145,16 +170,16 @@ while True:
             high_temp_time = now
 
         if now - high_temp_time >= WAITING_TIME:
-            print(f'High temperature!.\nIt lasted more than the waiting time ({WAITING_TIME} secs.)')
+            print(f"High temperature!.\nIt lasted more than the waiting time ({WAITING_TIME} secs.)")
             print('<< Sending Alerts >>')
             alert_state_change = True
             
-            post.adafruit(IO_ALERT_FEED, 1, RETRY_TIMES)
+            ada_resp = post.adafruit(IO_ALERT_FEED, 1, RETRY_TIMES)
             # Calling garbage collector after large functions
             #gc.collect()
-            post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'false', RETRY_TIMES)
+            home_resp = post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'false', RETRY_TIMES)
             #gc.collect()
-            post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
+            ada_resp = post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
             #gc.collect()
             #color_blink()
         
@@ -171,11 +196,25 @@ while True:
         if alert_state_change or first_pass: 
 
             alert_state_change = False
-            post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
-            post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'true', RETRY_TIMES)
+            ada_resp = post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
+            home_resp = post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'true', RETRY_TIMES)
         
     # Posts numeric (temperature) data to Homebridge on every cycle.
-    post.numeric_homebridge(HOMEBRIDGE_TEMP_ID, temperature_value, RETRY_TIMES)
+    home_resp = post.numeric_homebridge(HOMEBRIDGE_TEMP_ID, temperature_value, RETRY_TIMES)
+    temp_info.text = f"{temperature_value:.2f} C"
+
+    if ada_resp:
+        ada_info.text = "Ada: OK   |"
+    else:
+        ada_info.text = "Ada: Error|"
+
+    print(f"home response>>{home_resp}")
+    if home_resp:
+        home_info.text = "Home: OK"
+    else:
+        home_info.text = "Home: Error"
+
+
     
     first_pass = False 
 
