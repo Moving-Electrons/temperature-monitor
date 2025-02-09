@@ -50,7 +50,7 @@ class OledDisplay:
             x = image_position[0],
             y = image_position[1])
         self.screen.append(img_sprite)
-        return
+        return img_sprite
 
     def text_area(self, text_position: tuple, display_text: str = "", text_size: int = 1):
 

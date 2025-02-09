@@ -5,7 +5,6 @@ import time
 
 import wifi_connection
 
-
 connected = False
 
 pool = wifi_connection.create_pool()
@@ -13,7 +12,6 @@ requests = adafruit_requests.Session(pool, ssl.create_default_context())
 
 if pool != None:
     connected = True
-
 
 try:
     from secrets import secrets
@@ -23,7 +21,7 @@ except ImportError:
 
 def connection():
     '''
-    Simply returns true if connected to WiFi
+    Returns true if connected to WiFi
     '''
     return connected
 

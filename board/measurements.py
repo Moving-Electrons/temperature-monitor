@@ -1,6 +1,5 @@
 import board
 import analogio
-import time
 import math
 
 B_COEFFICIENT = 3950
@@ -39,7 +38,6 @@ def get_batt_voltage():
     # formula above not working as expected on FeatherS2
     # following fourmula based on multimeter reading on
     # BAT pin
-
     battery_voltage = (average * 4.181)/41054
     return battery_voltage
 
