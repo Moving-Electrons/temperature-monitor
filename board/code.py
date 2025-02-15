@@ -4,6 +4,7 @@ import time
 import feathers2
 import post
 import measurements
+import wifi_connection
 from oled_display import OledDisplay
 
 # Calling garbage collector before importing large library.
@@ -29,7 +30,6 @@ IO_VOLTAGE_FEED = 'freezer-battery-voltage'
 # Turn on the internal blue LED
 #feathers2.led_set(True)
 
-
 print("Freezer Temperature Sensor")
 
 # OLED Configuration
@@ -39,9 +39,6 @@ display = OledDisplay()
 
 wifi_icon = display.add_image("/images/wifi_sprite_sheet_38x14.bmp", (19,14), (0,0))
 wifi_icon[0] = 0
-
-if post.connection() == True:
-    wifi_icon[0] = 1
 
 timer_icon = display.add_image("/images/timer_sprite_28x13.bmp", (14,13), (25,0))
 timer_icon[0] = 0
@@ -57,6 +54,8 @@ home_info = display.text_area((68, 25), "Home: --")
 
 temp_icon = display.add_image("/images/thermometer-30x29.bmp", (30,29), (0,35))
 temp_info = display.text_area((45,49), ".....", 2)
+
+
 # ------------------
 
 last_post = time.monotonic()
@@ -72,6 +71,14 @@ first_pass = True
 # ada_resp = post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
 
 while True:
+
+    if wifi_connection.is_connected():
+        wifi_icon[0] = 1
+        print("Connected to WiFi")
+    else:
+        wifi_icon[0] = 0
+        print("Not connected to WiFi\nAttempting to connect...")
+        wifi_connection.get_connected(5)
 
     batt_percent = measurements.get_batt_percentage()
     batt_voltage = measurements.get_batt_voltage()
@@ -132,7 +139,6 @@ while True:
             # Shows alarm icon on OLED display
             alarm_icon[0] = 1
             #gc.collect()
-            #color_blink()
         
         else:
             print(f'High temperature!.\nIt has not lasted more than the waiting time ({WAITING_TIME} secs.)')
@@ -158,14 +164,14 @@ while True:
     temp_info.text = f"{temperature_value:.2f} C"
 
     if ada_resp:
-        ada_info.text = "Ada: OK   |"
+        ada_info.text = "Ada:OK   |"
     else:
-        ada_info.text = "Ada: Error|"
+        ada_info.text = "Ada:Error|"
 
     if home_resp:
-        home_info.text = "Home: OK"
+        home_info.text = "Home:OK"
     else:
-        home_info.text = "Home: Error"
+        home_info.text = "Home:Error"
 
 
     first_pass = False 

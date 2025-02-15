@@ -1,3 +1,4 @@
+# Helper file
 import socketpool
 
 # 2023-01-26 There seems to be a bug associated with the ESP-IDF code the 
@@ -18,42 +19,40 @@ while True:
 # Uncomment next line when using Web Workflow and scanning for networks below.  
 #wifi.radio.stop_scanning_networks()
 
+def get_connected(tries: int):
 
-# ---- Wifi Connection ----
-# Get wifi details and more from a secrets.py file
-try:
-    from secrets import secrets
-except ImportError:
-    print("WiFi secrets are kept in secrets.py, please add them there!")
-    raise
+    # Get wifi details and more from a secrets.py file
+    try:
+        from secrets import secrets
+    except ImportError:
+        print("WiFi secrets are kept in secrets.py, please add them there!")
+        raise
 
-print("My MAC addr:", [hex(i) for i in wifi.radio.mac_address])
-print(f'all> {wifi.radio.mac_address}')
+    print("My MAC addr:", [hex(i) for i in wifi.radio.mac_address])
+    print(f'all> {wifi.radio.mac_address}')
 
-# Uncomment below to scan and show available networks. 
-# Note: If using Web Workflow, scanning for networks as done below may cause
-# conflicts. Uncomment the line on top of the script 
-# (wifi.radio.stop_scanning_networks()) to stop scanning for 
-# networks from the beginning. 
-#print("Available WiFi networks:")
-#for network in wifi.radio.start_scanning_networks():
-#    print("\t%s\t\tRSSI: %d\tChannel: %d" % (str(network.ssid, "utf-8"),
-#            network.rssi, network.channel))
-#wifi.radio.stop_scanning_networks()
+    # Uncomment below to scan and show available networks. 
+    # Note: If using Web Workflow, scanning for networks as done below may cause
+    # conflicts. Uncomment the line on top of the script 
+    # (wifi.radio.stop_scanning_networks()) to stop scanning for 
+    # networks from the beginning. 
+    #print("Available WiFi networks:")
+    #for network in wifi.radio.start_scanning_networks():
+    #    print("\t%s\t\tRSSI: %d\tChannel: %d" % (str(network.ssid, "utf-8"),
+    #            network.rssi, network.channel))
+    #wifi.radio.stop_scanning_networks()
 
-print("Connecting to %s"%secrets["ssid"])
-while True:
-    try: 
-        wifi.radio.connect(secrets["ssid"], secrets["password"])
-        break
-    except (ConnectionError) as error:
-        print('Connection error. Retrying...')
-        time.sleep(0.5)
-        continue
-print("Connected to %s!"%secrets["ssid"])
-print("My IP address is", wifi.radio.ipv4_address)
-
-# ------------------------
+    print("Connecting to %s"%secrets["ssid"])
+    for i in range(tries):
+        try: 
+            wifi.radio.connect(secrets["ssid"], secrets["password"])
+            break
+        except (ConnectionError) as error:
+            print('Connection error. Retrying...')
+            time.sleep(0.5)
+            continue
+    print("Connected to %s!"%secrets["ssid"])
+    print("My IP address is", wifi.radio.ipv4_address)
 
 
 # Creates a socketpool using the wifi radio's available sockets. 
@@ -61,3 +60,7 @@ print("My IP address is", wifi.radio.ipv4_address)
 def create_pool():
 	pool = socketpool.SocketPool(wifi.radio)
 	return pool
+
+
+def is_connected():
+    return wifi.radio.connected
