@@ -1,5 +1,6 @@
 # Helper file
 import socketpool
+import time
 
 # 2023-01-26 There seems to be a bug associated with the ESP-IDF code the 
 # results in getting the error "MemoryError: Failed to allocate Wifi memory"
@@ -45,14 +46,18 @@ def get_connected(tries: int):
     print("Connecting to %s"%secrets["ssid"])
     for i in range(tries):
         try: 
+            print(f"trying {i} of {tries} tries.")
             wifi.radio.connect(secrets["ssid"], secrets["password"])
             break
         except (ConnectionError) as error:
-            print('Connection error. Retrying...')
-            time.sleep(0.5)
+            print(f'Connection error:\n{error}\nRetrying...')
+            time.sleep(1)
             continue
-    print("Connected to %s!"%secrets["ssid"])
-    print("My IP address is", wifi.radio.ipv4_address)
+    
+    if wifi.radio.connected:
+        print("Connected to %s!"%secrets["ssid"])
+        print("My IP address is", wifi.radio.ipv4_address)
+    return
 
 
 # Creates a socketpool using the wifi radio's available sockets. 

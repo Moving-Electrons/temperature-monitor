@@ -15,7 +15,7 @@ IO_POST_TIME = 60*10 # 10 min
 LOOP_INTERVAL = 60*1 # 1 min
 TEMP_LIMIT = -15  # Originally -15 Celsius. CHANGE Depends on the Freezer temperature control. 
 WAITING_TIME = 60*45 # Seconds. Waits this time before sending alarm when high temp. is detected
-RETRY_TIMES = 5 # number of times to attempt to post
+RETRY_TIMES = 4 # number of times to attempt to post
 
 # Adafruit.IO and Homebridge configuration
 HOMEBRIDGE_TEMP_ID = 'freezer-temp'
@@ -46,15 +46,14 @@ alarm_icon = display.add_image("/images/alarm_sprite_42x13.bmp", (21,13), (48,0)
 alarm_icon[0] = 0
 
 # Assigns display objects to variables but also shows them on the display
-battery_icon = display.add_image("/images/battery-22x10.bmp", (22,10), (78,0))
+battery_icon = display.add_image("/images/battery_22x10.bmp", (22,10), (78,0))
 battery_info = display.text_area((103,5))
 
 ada_info = display.text_area((0, 25), "Ada: -- |")
 home_info = display.text_area((68, 25), "Home: --")
 
-temp_icon = display.add_image("/images/thermometer-30x29.bmp", (30,29), (0,35))
+temp_icon = display.add_image("/images/thermometer_30x29.bmp", (30,29), (0,35))
 temp_info = display.text_area((45,49), ".....", 2)
-
 
 # ------------------
 
@@ -72,19 +71,21 @@ first_pass = True
 
 while True:
 
+    print('<--------- New Cycle --------->')
+
+    if not wifi_connection.is_connected():
+        wifi_connection.get_connected(RETRY_TIMES)
+
     if wifi_connection.is_connected():
         wifi_icon[0] = 1
-        print("Connected to WiFi")
     else:
         wifi_icon[0] = 0
-        print("Not connected to WiFi\nAttempting to connect...")
-        wifi_connection.get_connected(5)
-
+        
     batt_percent = measurements.get_batt_percentage()
     batt_voltage = measurements.get_batt_voltage()
     battery_info.text = f"{batt_percent:.0f}%"
+    print(f"Battery voltage: {batt_voltage:.2f}\nBattery percentage: {batt_percent:.2f} %")
 
-    print('--------------------')
     while True:
         try:
             temperature_value = measurements.get_freezer_temperature()
@@ -96,8 +97,9 @@ while True:
             #set_led(BLUE)
             time.sleep(2)
             continue
+    temp_info.text = f"{temperature_value:.2f} °C"
+    print(f'Temperature: {temperature_value:.2f} °C')
 
-    
     if temperature_value > TEMP_LIMIT:
         high_temperature = True     
     else:
@@ -112,7 +114,6 @@ while True:
         last_post = now
         
         print('Posting temperature to Adafruit.IO... ')
-        print(f'Temperature: {temperature_value} °C')
         ada_resp = post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
         ada_resp = post.adafruit(IO_VOLTAGE_FEED, batt_voltage, RETRY_TIMES)
 
@@ -161,7 +162,6 @@ while True:
         
     # Posts numeric (temperature) data to Homebridge on every cycle.
     home_resp = post.numeric_homebridge(HOMEBRIDGE_TEMP_ID, temperature_value, RETRY_TIMES)
-    temp_info.text = f"{temperature_value:.2f} C"
 
     if ada_resp:
         ada_info.text = "Ada:OK   |"

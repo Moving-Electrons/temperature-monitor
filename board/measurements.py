@@ -7,8 +7,8 @@ THERMISTOR_NOMINAL_TEMP = 25.0 # Celsius
 THERMISTOR_NOMINAL_RESISTANCE = 100000
 SERIES_RESISTANCE = 10000 # Fixed resistance in voltage divider
 
-thermistor = analogio.AnalogIn(board.IO3)  # FeatherS2 Physical pin 3
-battery_monitor = analogio.AnalogIn(board.IO10)
+thermistor = analogio.AnalogIn(board.IO5)
+battery_monitor = analogio.AnalogIn(board.IO1)
 
 def get_freezer_temperature():
     samples = [thermistor.value for _ in range (10)] #list comprehension to take # value readings.
