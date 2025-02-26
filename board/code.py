@@ -97,7 +97,13 @@ while True:
             #set_led(BLUE)
             time.sleep(2)
             continue
-    temp_info.text = f"{temperature_value:.2f} °C"
+
+    # Thermistor may be disconnected if reading is below -21C
+    if temperature_value < -21:
+        temp_info.text = "Sensor?"
+    else: 
+        temp_info.text = f"{temperature_value:.2f} °C"
+    
     print(f'Temperature: {temperature_value:.2f} °C')
 
     if temperature_value > TEMP_LIMIT:
