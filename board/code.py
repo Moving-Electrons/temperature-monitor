@@ -13,7 +13,7 @@ from oled_display import OledDisplay
 # Constants
 IO_POST_TIME = 60*10 # 10 min 
 LOOP_INTERVAL = 60*1 # 1 min
-TEMP_LIMIT = -15  # Originally -15 Celsius. CHANGE Depends on the Freezer temperature control. 
+TEMP_LIMIT = -12  # Originally -15 Celsius. CHANGE Depends on the Freezer temperature control. 
 WAITING_TIME = 60*55 # Seconds. Waits this time before sending alarm when high temp. is detected.
 RETRY_TIMES = 4 # number of times to attempt to post
 SENSOR_DISCONNECT_TEMP = -21 # Thermistor may be disconnected if temperature reading is below this value.
