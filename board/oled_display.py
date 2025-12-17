@@ -1,9 +1,14 @@
+"""
+Helper script for configuring Adafruit's Oled Display board.
+"""
+
 import board
 import displayio
 from i2cdisplaybus import I2CDisplayBus
 import terminalio
 from adafruit_display_text import label
 import adafruit_displayio_sh1107
+import digitalio
 
 
 class OledDisplay:
@@ -34,6 +39,12 @@ class OledDisplay:
 
         bg_sprite = displayio.TileGrid(color_bitmap, pixel_shader=color_palette, x=0, y=0)
         self.screen.append(bg_sprite)
+
+        # Button C configuration with a pull-up resistor
+        # buttons are pins 5, 21 and 20
+        self.button_a = digitalio.DigitalInOut(board.D20)
+        self.button_a.direction = digitalio.Direction.INPUT
+        self.button_a.pull = digitalio.Pull.UP
         return
 
     
@@ -58,5 +69,8 @@ class OledDisplay:
         color=0xFFFFFF, x=text_position[0], y=text_position[1])
         self.screen.append(text_area)
         return text_area
+
+
+
 
 

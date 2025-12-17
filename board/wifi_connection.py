@@ -1,4 +1,4 @@
-# Helper file
+# Helper script for handling wifi connection
 import socketpool
 import time
 
@@ -12,7 +12,7 @@ while True:
         break
     except (MemoryError) as error:
         print(f'Error: {error}')
-        time.sleep(20)
+        #time.sleep(20)
         print('Hard resetting board...')
         microcontroller.reset()
         continue
@@ -51,7 +51,7 @@ def get_connected(tries: int):
             break
         except (ConnectionError) as error:
             print(f'Connection error:\n{error}\nRetrying...')
-            time.sleep(1)
+            #time.sleep(1)
             continue
     
     if wifi.radio.connected:

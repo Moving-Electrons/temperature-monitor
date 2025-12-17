@@ -8,6 +8,8 @@ from wifi_connection import create_pool
 pool = create_pool()
 requests = adafruit_requests.Session(pool, ssl.create_default_context())
 
+# todo eliminate time.sleep references?
+
 
 try:
     from secrets import secrets
@@ -54,7 +56,7 @@ def adafruit(feed, data, retry_times):
 
         except Exception as e:
             print(f"Failed to post data to Adafruit.IO\nError: {e}\nTried {t} of {retry_times} times.")
-            time.sleep(10)
+            #time.sleep(10)
             t += 1
             continue
             
@@ -90,7 +92,7 @@ def boolean_homebridge(sensor, state, retry_times):
         except Exception as e:
             print(f'Failed to post boolean to homebridge\nError: {e}')
             print(f'Tried {t} of {retry_times} times.')
-            time.sleep(10)
+            #time.sleep(10)
             t += 1
             continue
 
@@ -126,7 +128,7 @@ def numeric_homebridge(sensor, value, retry_times):
         except Exception as e:
             print(f'Failed to post numeric to homebridge\nError: {e}')
             print(f'Tried {t} of {retry_times} times.')
-            time.sleep(10)
+            #time.sleep(10)
             t += 1
             continue
             

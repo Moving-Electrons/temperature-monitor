@@ -1,22 +1,24 @@
 #import gc
 import time
-
 import feathers2
 import post
 import measurements
 import wifi_connection
 from oled_display import OledDisplay
 
+# todo eliminate time.sleep reference?
+
 # Calling garbage collector before importing large library.
 #gc.collect()
 
 # Constants
 IO_POST_TIME = 60*10 # 10 min 
-LOOP_INTERVAL = 60*1 # 1 min
-TEMP_LIMIT = -12  # Originally -15 Celsius. CHANGE Depends on the Freezer temperature control. 
+LOOP_INTERVAL = 0.2 # 1 min !!!!!!!!!60*1 #(todo)
+TEMP_LIMIT = -12  # Originally -15 Celsius. CHANGE, depends on the Freezer temperature control. 
 WAITING_TIME = 60*55 # Seconds. Waits this time before sending alarm when high temp. is detected.
-RETRY_TIMES = 4 # number of times to attempt to post
+RETRY_TIMES = 1 # number of times to attempt to post !!!!!!4 #(todo)
 SENSOR_DISCONNECT_TEMP = -21 # Thermistor may be disconnected if temperature reading is below this value.
+SCREEN_ON_TIMER = 20 #seconds !!!!!!!change #(todo)
 
 
 # Adafruit.IO and Homebridge configuration
@@ -35,32 +37,33 @@ IO_VOLTAGE_FEED = 'freezer-battery-voltage'
 print("Freezer Temperature Sensor")
 
 # OLED Configuration
-# ------------------
 
-display = OledDisplay()
+oleddisplay = OledDisplay()
 
-wifi_icon = display.add_image("/images/wifi_sprite_sheet_38x14.bmp", (19,14), (0,0))
+wifi_icon = oleddisplay.add_image("/images/wifi_sprite_sheet_38x14.bmp", (19,14), (0,0))
 wifi_icon[0] = 0
 
-timer_icon = display.add_image("/images/timer_sprite_28x13.bmp", (14,13), (25,0))
+timer_icon = oleddisplay.add_image("/images/timer_sprite_28x13.bmp", (14,13), (25,0))
 timer_icon[0] = 0
-alarm_icon = display.add_image("/images/alarm_sprite_42x13.bmp", (21,13), (48,0))
+alarm_icon = oleddisplay.add_image("/images/alarm_sprite_42x13.bmp", (21,13), (48,0))
 alarm_icon[0] = 0
 
 # Assigns display objects to variables but also shows them on the display
-battery_icon = display.add_image("/images/battery_22x10.bmp", (22,10), (78,0))
-battery_info = display.text_area((103,5))
+battery_icon = oleddisplay.add_image("/images/battery_22x10.bmp", (22,10), (78,0))
+battery_info = oleddisplay.text_area((103,5))
+temp_icon = oleddisplay.add_image("/images/thermometer_30x29.bmp", (30,29), (0,35))
 
-ada_info = display.text_area((0, 25), "Ada: -- |")
-home_info = display.text_area((68, 25), "Home: --")
+# Initial screen values
+ada_info = oleddisplay.text_area((0, 25), "Ada: -- |")
+home_info = oleddisplay.text_area((68, 25), "Home: --")
+temp_info = oleddisplay.text_area((45,49), ".....", 2)
 
-temp_icon = display.add_image("/images/thermometer_30x29.bmp", (30,29), (0,35))
-temp_info = display.text_area((45,49), ".....", 2)
 
 # ------------------
 
 last_post = time.monotonic()
 high_temp_time = time.monotonic()
+screen_on_time = time.monotonic()
 alert_timer_started = False
 alert_state_change = False
 first_pass = True
@@ -74,6 +77,18 @@ first_pass = True
 while True:
 
     print('<--------- New Cycle --------->')
+
+    now = time.monotonic()
+
+    if not oleddisplay.button_a.value: #button pressed
+        oleddisplay.display.wake()
+        screen_on_time = time.monotonic()
+
+    # turns off oled screen after screen timer has passed and there is no
+    # alert state change
+    if (now - screen_on_time > SCREEN_ON_TIMER) and not alert_state_change:
+        oleddisplay.display.sleep()
+
 
     if not wifi_connection.is_connected():
         wifi_connection.get_connected(RETRY_TIMES)
@@ -97,11 +112,12 @@ while True:
             print('Failed reading temperature. Retrying...')
             print(f'Error: {error}')
             #set_led(BLUE)
-            time.sleep(2)
+            #time.sleep(1)
             continue
 
     if temperature_value < SENSOR_DISCONNECT_TEMP:
         temp_info.text = "Sensor?"
+        
     else: 
         temp_info.text = f"{temperature_value:.2f} °C"
     
@@ -112,14 +128,12 @@ while True:
     else:
         high_temperature = False
 
-    now = time.monotonic()
 
     # Send temperature information to Adafruit.IO
     # only at a predefined time (IO_POST_TIME) interval or on first pass.
     if (now - last_post >= IO_POST_TIME) or first_pass:
 
         last_post = now
-        
         print('Posting temperature to Adafruit.IO... ')
         ada_resp = post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
         ada_resp = post.adafruit(IO_VOLTAGE_FEED, batt_voltage, RETRY_TIMES)
@@ -137,6 +151,8 @@ while True:
             print(f"High temperature!.\nIt lasted more than the waiting time ({WAITING_TIME} secs.)")
             print('<< Sending Alerts >>')
             alert_state_change = True
+            oleddisplay.display.wake()
+
             
             ada_resp = post.adafruit(IO_ALERT_FEED, 1, RETRY_TIMES)
             # Calling garbage collector after large functions

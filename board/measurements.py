@@ -11,7 +11,7 @@ thermistor = analogio.AnalogIn(board.IO5)
 battery_monitor = analogio.AnalogIn(board.IO1)
 
 def get_freezer_temperature():
-    samples = [thermistor.value for _ in range (10)] #list comprehension to take # value readings.
+    samples = [thermistor.value for _ in range (20)] #list comprehension to take # value readings.
     # calculates average voltage using # number of samples
     voltage = ((sum(samples)/len(samples)) / 65535) * 3.3
     resistance = SERIES_RESISTANCE * ((3.3 / voltage) - 1)
