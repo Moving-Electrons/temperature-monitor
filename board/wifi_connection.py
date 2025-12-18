@@ -1,6 +1,6 @@
 # Helper script for handling wifi connection
 import socketpool
-import time
+#import time
 
 # 2023-01-26 There seems to be a bug associated with the ESP-IDF code the 
 # results in getting the error "MemoryError: Failed to allocate Wifi memory"
@@ -12,7 +12,7 @@ while True:
         break
     except (MemoryError) as error:
         print(f'Error: {error}')
-        #time.sleep(20)
+        #time.sleep(5)
         print('Hard resetting board...')
         microcontroller.reset()
         continue
@@ -51,7 +51,7 @@ def get_connected(tries: int):
             break
         except (ConnectionError) as error:
             print(f'Connection error:\n{error}\nRetrying...')
-            #time.sleep(1)
+            #time.sleep(0.5)
             continue
     
     if wifi.radio.connected:

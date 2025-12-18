@@ -6,20 +6,19 @@ import measurements
 import wifi_connection
 from oled_display import OledDisplay
 
-# todo eliminate time.sleep reference?
 
 # Calling garbage collector before importing large library.
 #gc.collect()
 
 # Constants
 IO_POST_TIME = 60*10 # 10 min 
-LOOP_INTERVAL = 0.2 # 1 min !!!!!!!!!60*1 #(todo)
+HA_POST_TIME = 30 # todo
+LOOP_INTERVAL = 0.2 # seconds.
 TEMP_LIMIT = -12  # Originally -15 Celsius. CHANGE, depends on the Freezer temperature control. 
 WAITING_TIME = 60*55 # Seconds. Waits this time before sending alarm when high temp. is detected.
-RETRY_TIMES = 1 # number of times to attempt to post !!!!!!4 #(todo)
+RETRY_TIMES = 4 # number of times to attempt to post
 SENSOR_DISCONNECT_TEMP = -21 # Thermistor may be disconnected if temperature reading is below this value.
-SCREEN_ON_TIMER = 20 #seconds !!!!!!!change #(todo)
-
+SCREEN_ON_TIMER = 20 #seconds
 
 # Adafruit.IO and Homebridge configuration
 HOMEBRIDGE_TEMP_ID = 'freezer-temp'
@@ -61,7 +60,8 @@ temp_info = oleddisplay.text_area((45,49), ".....", 2)
 
 # ------------------
 
-last_post = time.monotonic()
+last_io_post = time.monotonic()
+last_ha_post = time.monotonic()
 high_temp_time = time.monotonic()
 screen_on_time = time.monotonic()
 alert_timer_started = False
@@ -131,12 +131,20 @@ while True:
 
     # Send temperature information to Adafruit.IO
     # only at a predefined time (IO_POST_TIME) interval or on first pass.
-    if (now - last_post >= IO_POST_TIME) or first_pass:
+    if (now - last_io_post >= IO_POST_TIME) or first_pass:
 
-        last_post = now
+        last_io_post = now
         print('Posting temperature to Adafruit.IO... ')
         ada_resp = post.adafruit(IO_TEMP_FEED, temperature_value, RETRY_TIMES)
         ada_resp = post.adafruit(IO_VOLTAGE_FEED, batt_voltage, RETRY_TIMES)
+
+    # Send temperature information to Adafruit.IO
+    # only at a predefined time (IO_POST_TIME) interval or on first pass.
+    if (now - last_ha_post >= HA_POST_TIME) or first_pass:
+
+        last_ha_post = now
+        print('Posting temperature to Home Assistant...')
+        home_resp = post.numeric_homebridge(HOMEBRIDGE_TEMP_ID, temperature_value, RETRY_TIMES)
 
 
     if high_temperature:
@@ -152,10 +160,9 @@ while True:
             print('<< Sending Alerts >>')
             alert_state_change = True
             oleddisplay.display.wake()
-
             
-            ada_resp = post.adafruit(IO_ALERT_FEED, 1, RETRY_TIMES)
             # Calling garbage collector after large functions
+            ada_resp = post.adafruit(IO_ALERT_FEED, 1, RETRY_TIMES)
             #gc.collect()
             home_resp = post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'false', RETRY_TIMES)
             #gc.collect()
@@ -183,8 +190,6 @@ while True:
             ada_resp = post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
             home_resp = post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'true', RETRY_TIMES)
         
-    # Posts numeric (temperature) data to Homebridge on every cycle.
-    home_resp = post.numeric_homebridge(HOMEBRIDGE_TEMP_ID, temperature_value, RETRY_TIMES)
 
     if ada_resp:
         ada_info.text = "Ada:OK   |"
