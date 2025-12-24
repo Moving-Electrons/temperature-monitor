@@ -3,7 +3,6 @@ import socketpool
 import microcontroller
 #import time
 
-
 '''
 2023-01-26 There seems to be a bug associated with the ESP-IDF code the 
 results in getting the error "MemoryError: Failed to allocate Wifi memory"
@@ -17,26 +16,6 @@ except (MemoryError) as error:
     time.sleep(2)
     print('Hard resetting board...')
     microcontroller.reset()
-
-
-#todo: delete code below
-'''
-# 2023-01-26 There seems to be a bug associated with the ESP-IDF code the 
-# results in getting the error "MemoryError: Failed to allocate Wifi memory"
-# when importing the wifi library. There is an open issue on adafruit associated 
-# to this (https://github.com/adafruit/circuitpython/issues/7448). 
-while True:
-    try:
-        import wifi
-        break
-    except (MemoryError) as error:
-        print(f'Error: {error}')
-        #time.sleep(5)
-        print('Hard resetting board...')
-        microcontroller.reset()
-        continue
-'''
-
 
 # Uncomment next line when using Web Workflow and scanning for networks below.  
 #wifi.radio.stop_scanning_networks()

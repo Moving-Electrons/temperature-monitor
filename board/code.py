@@ -7,6 +7,7 @@ from wifi_connection import WiFiConnection
 from oled_display import OledDisplay
 from post import Post
 from mqtt_manager import MQTT_Client
+from config import aio_feeds, ha_publish_topics
 
 
 # Get username and settings information
@@ -20,22 +21,16 @@ except ImportError:
 #gc.collect()
 
 # Constants
-IO_POST_TIME = 60*10 # 10 min 
-HA_POST_TIME = 30 # todo
+AIO_POST_TIME = 60*5 
+HA_POST_TIME = 60*1
+ALERT_POST_TIME = 20 # (secs) Post time during alert
 LOOP_INTERVAL = 0.1 # seconds.
-DEFAULT_TEMP_TH = -10  # Originally -12 Celsius. CHANGE, depends on the Freezer temperature control. 
-DEFAULT_WAITING_TIME = 60*55 # Seconds. Waits this time before sending alarm when high temp. is detected.
-RETRY_TIMES = 4 # number of times to attempt to post
+DEFAULT_TEMP_TH = -12  # Originally -12 Celsius. CHANGE, depends on the Freezer temperature control. 
+DEFAULT_WAITING_TIME = 60*30 # Seconds. Waits this time before sending alarm when high temp. is detected.
+RETRY_TIMES = 3 # number of times to attempt to post before continuing execution.
 SENSOR_DISCONNECT_TEMP = -21 # Thermistor may be disconnected if temperature reading is below this value.
-SCREEN_ON_TIMER = 25 #seconds
+SCREEN_ON_TIMER = 60 #seconds
 
-# Adafruit.IO and Homebridge configuration
-# todo eliminate HBridge lines
-#HOMEBRIDGE_TEMP_ID = 'freezer-temp'
-#HOMEBRIDGE_TEMP_ALERT_ID = 'freezer-temp-alert'
-IO_TEMP_FEED = 'freezer-temperature'
-IO_ALERT_FEED = 'freezer-temperature-alert'
-IO_VOLTAGE_FEED = 'freezer-battery-voltage'
 
 # Make sure the 2nd LDO is turned on
 # feathers2.enable_LDO2(True)
@@ -43,9 +38,9 @@ IO_VOLTAGE_FEED = 'freezer-battery-voltage'
 # Turn on the internal blue LED
 #feathers2.led_set(True)
 
-print('Freezer Temperature Sensor')
+print('---- Freezer Temperature Sensor ----')
 
-# --- OLED Configuration ---
+# OLED Configuration
 
 oleddisplay = OledDisplay()
 
@@ -67,9 +62,6 @@ ada_info = oleddisplay.text_area((0, 25), "Ada: -- |")
 ha_info = oleddisplay.text_area((68, 25), "HA: --")
 temp_info = oleddisplay.text_area((45,49), ".....", 2)
 
-
-# ------------------
-
 # Wifi connection
 wificonnection = WiFiConnection(secrets["wifi_ssid"], secrets["wifi_password"])
 
@@ -84,21 +76,19 @@ last_ha_post = time.monotonic()
 high_temp_time = time.monotonic()
 screen_on_time = time.monotonic()
 alert_timer_started = False
-alert_state_change = False
+alert_state = False
 first_pass = True
 
-# Resets Adafruit Temp Alert on each board reset
-# disabled by default so that even if there is a problem with the board
-# after alert was sent, that last state is kept at Adafruit.IO
-# 
-# ada_resp = post.adafruit(IO_ALERT_FEED, 0, RETRY_TIMES)
+# Defining standard posting times
+aio_post_time = AIO_POST_TIME
+ha_post_time = HA_POST_TIME
 
 while True:
 
     print('<--------- New Cycle --------->')
 
     now = time.monotonic()
-    
+
     # Polls the MQTT broker
     if mqtt.connected:
         mqtt.loop()
@@ -120,8 +110,8 @@ while True:
         screen_on_time = time.monotonic()
 
     # turns off oled screen after screen timer has passed and there is no
-    # alert state change
-    if (now - screen_on_time > SCREEN_ON_TIMER) and not alert_state_change:
+    # alert state
+    if (now - screen_on_time > SCREEN_ON_TIMER) and not alert_state:
         oleddisplay.display.sleep()
 
 
@@ -136,8 +126,9 @@ while True:
             # if not, it will error out.
             try: 
                 mqtt.get_connected()
+                mqtt.subscribe()
             except:
-                print(f'ERROR!!: MMQTT connection error. Not connected to broker.')
+                print(f'>> ERROR:\n>> MMQTT connection error. Not connected to broker or subscription failed.')
                 # Show error on OLED screen
                 ha_info.text = "HA:Error"
     else:
@@ -161,35 +152,40 @@ while True:
             continue
 
     if temperature_value < SENSOR_DISCONNECT_TEMP:
-        temp_info.text = "Sensor?"
-        
+        temp_info.text = "Sensor?"  
     else: 
         temp_info.text = f"{temperature_value:.2f} °C"
     
     print(f'Temperature: {temperature_value:.2f} °C')
-
     if temperature_value > TEMP_THRESHOLD:
         high_temperature = True     
     else:
         high_temperature = False
 
+    # Convert alert state to numerical value to that it can be sent to Adafruit.IO
+    if alert_state:
+        alert_state_io = 1
+    else:
+        alert_state_io = 0
 
     # Send temperature information to Adafruit.IO
-    # only at a predefined time (IO_POST_TIME) interval or on first pass.
-    if (now - last_io_post >= IO_POST_TIME) or first_pass:
+    # only at a predefined time interval or on first pass.
+    if (now - last_io_post >= aio_post_time) or first_pass:
 
         last_io_post = now
-        print('Posting temperature to Adafruit.IO... ')
-        ada_resp = post.adafruit(secrets["aio_username"], secrets["aio_key"], IO_TEMP_FEED, temperature_value, RETRY_TIMES)
-        ada_resp = post.adafruit(secrets["aio_username"], secrets["aio_key"], IO_VOLTAGE_FEED, batt_voltage, RETRY_TIMES)
+        print('Posting temperature data to Adafruit.IO...')
+        ada_resp = post.adafruit(secrets['aio_username'], secrets['aio_key'], aio_feeds['temperature'], temperature_value, RETRY_TIMES)
+        ada_resp = post.adafruit(secrets['aio_username'], secrets['aio_key'], aio_feeds['voltage'], batt_voltage, RETRY_TIMES)
+        ada_resp = post.adafruit(secrets['aio_username'], secrets['aio_key'], aio_feeds['alert'], alert_state_io, RETRY_TIMES)
 
-    # Send temperature information to Adafruit.IO
-    # only at a predefined time (IO_POST_TIME) interval or on first pass.
-    if (now - last_ha_post >= HA_POST_TIME) or first_pass:
+    # Send temperature information to Home Assistant
+    # only at a predefined time interval or on first pass.
+    if (now - last_ha_post >= ha_post_time) or first_pass:
 
         last_ha_post = now
-        print('Posting temperature to Home Assistant...')
-        # todo home_resp = post.numeric_homebridge(HOMEBRIDGE_TEMP_ID, temperature_value, RETRY_TIMES)
+        print('Posting temperature data to Home Assistant...')
+        ha_resp = mqtt.publish_temperature(ha_publish_topics['temperature'], temperature_value)
+        ha_resp = mqtt.publish_alert(ha_publish_topics['alert'], alert_state)
 
 
     if high_temperature:
@@ -201,55 +197,42 @@ while True:
             timer_icon[0] = 1
 
         if now - high_temp_time >= WAITING_TIME:
-            print(f"High temperature!.\nIt lasted more than the waiting time ({WAITING_TIME} secs.)")
+            print(f'High temperature!.\nIt lasted more than the waiting time of {WAITING_TIME} seconds ({WAITING_TIME/60:.2f} mins.)')
             print('<< Sending Alerts >>')
-            alert_state_change = True
+            alert_state = True
             oleddisplay.display.wake()
-            
-            # Calling garbage collector after large functions
-            ada_resp = post.adafruit(secrets["aio_username"], secrets["aio_key"], IO_ALERT_FEED, 1, RETRY_TIMES)
-            #gc.collect()
-            # todo home_resp = post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'false', RETRY_TIMES)
-            #gc.collect()
-            ada_resp = post.adafruit(secrets["aio_username"], secrets["aio_key"], IO_TEMP_FEED, temperature_value, RETRY_TIMES)
+
+            # Changes posting time 
+            aio_post_time = ha_post_time = ALERT_POST_TIME
+
             # Shows alarm icon on OLED display
             alarm_icon[0] = 1
             #gc.collect()
         
         else:
-            print(f'High temperature!.\nIt has not lasted more than the waiting time ({WAITING_TIME} secs.)')
-            print(f'{now - high_temp_time} seconds elapsed.')
+            print(f'High temperature!.\nIt has not lasted more than the waiting time of {WAITING_TIME} seconds ({WAITING_TIME/60:.2f} mins.)')
+            print(f'{now - high_temp_time} seconds elapsed ({(now - high_temp_time)/60:.2f} minutes).')
             timer_icon[0] = 1
     
     else:
-
         alert_timer_started = False
+        alert_state = False
         timer_icon[0] = 0
         alarm_icon[0] = 0
-
-        # Only sends alert state to Adafruit if there is a change in its status.
-        # Prevents constantly sending data to adafruit.io when alert is off.
-        if alert_state_change or first_pass: 
-
-            alert_state_change = False
-            ada_resp = post.adafruit(secrets["aio_username"], secrets["aio_key"],IO_ALERT_FEED, 0, RETRY_TIMES)
-            #todo home_resp = post.boolean_homebridge(HOMEBRIDGE_TEMP_ALERT_ID, 'true', RETRY_TIMES)
-            #todo delete line below
-            home_resp=True
-        
+        aio_post_time = AIO_POST_TIME
+        ha_post_time = HA_POST_TIME
 
     if ada_resp:
         ada_info.text = "Ada:OK   |"
     else:
         ada_info.text = "Ada:Error|"
 
-    if home_resp:
+    if ha_resp:
         ha_info.text = "HA:OK"
     else:
         ha_info.text = "HA:Error"
 
 
     first_pass = False 
-
     time.sleep(LOOP_INTERVAL)
     

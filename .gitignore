@@ -1,3 +1,4 @@
 secrets.py
 settings.toml
 .DS_Store
+pyrightconfig.json

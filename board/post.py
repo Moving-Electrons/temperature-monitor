@@ -51,7 +51,7 @@ class Post:
                     json=payload,
                     headers={"X-AIO-KEY": key},
                 )
-                print(f'Adafruit.io response: {response.json()}')
+                #print(f'Adafruit.io response: {response.json()}')
                 response.close()
                 print('OK')
                 result = True
@@ -65,75 +65,3 @@ class Post:
                 
         return result
 
-
-#todo: delete code below
-'''
-def boolean_homebridge(sensor, state, retry_times):
-    #Sends data to Homebridge.
-    #Parameter:
-    #sensor: sensor ID as defined on the Homebridge configuration file. String.
-    #state: can be either 'true' or 'false'.
-    #retry_times: number of times to retry before continuing. Integer.
-
-    result = False
-
-    # Tries several times to post. If it fails after so many times
-    # it just continues. 
-    t = 1
-    while t <= retry_times:
-        try:
-            print('Posting boolean data to Homebridge... ')
-            
-            payload = f"http://{secrets['server_ip']}/?accessoryId={sensor}&state={state}"
-            response = requests.get(payload)
-            print(f'Homebridge response: {response.json()}')
-            response.close()
-            print('OK')
-            result = True
-            break
-
-        #except (ValueError, RuntimeError) as e:
-        except Exception as e:
-            print(f'Failed to post boolean to homebridge\nError: {e}')
-            print(f'Tried {t} of {retry_times} times.')
-            #time.sleep(2)
-            t += 1
-            continue
-
-    return result
-
-def numeric_homebridge(sensor, value, retry_times):
-    #Sends numeric value to Homebridge.
-    #Parameter:
-    #sensor: sensor ID as defined on the Homebridge configuration file. String.
-    #value: numeric value. Float or Int.
-    #retry_times: number of times to retry before continuing. Integer.
-
-    result = False
-
-    # Tries several times to post. If it fails after so many times
-    # it just continues. 
-    t = 1
-    while t <= retry_times: 
-        try:
-            print('Posting numeric data to Homebridge... ')
-            
-            payload = f"http://{secrets['server_ip']}/?accessoryId={sensor}&value={value}"
-            response = requests.get(payload)
-            print(f'Homebridge response: {response.json()}')
-            response.close()
-            print('OK')
-            result = True
-            break
-
-        #except (ValueError, RuntimeError) as e:
-        except Exception as e:
-            print(f'Failed to post numeric to homebridge\nError: {e}')
-            print(f'Tried {t} of {retry_times} times.')
-            #time.sleep(2)
-            t += 1
-            continue
-            
-    return result
-
-'''
