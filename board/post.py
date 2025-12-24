@@ -66,6 +66,7 @@ class Post:
         return result
 
 
+#todo: delete code below
 '''
 def boolean_homebridge(sensor, state, retry_times):
     #Sends data to Homebridge.

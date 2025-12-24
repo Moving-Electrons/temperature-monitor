@@ -2,10 +2,8 @@
 Helper script for handling mqtt client
 """
 import adafruit_minimqtt.adafruit_minimqtt as MQTT
-
-# Topic definition
-TOPIC_TEMP_THRESHOLD = "/sensor/freezer/temperature/threshold"
-TOPIC_TEMP_TIME = "/sensor/freezer/temperature/time"
+from config import ha_subscribe_topics
+#import time
 
 
 class MQTT_Client:
@@ -38,13 +36,11 @@ class MQTT_Client:
     '''
 
     def connect_actions(self, client, userdata, flags, rc):
+        '''
+        Connects to MQTT broker.
+        '''
         print('Connected to MQTT broker.')
         self.connected = True
-        
-        # Subscribe to topics
-        print(f'Subscribing to:\n{TOPIC_TEMP_THRESHOLD}\n{TOPIC_TEMP_TIME}')
-        self.client.subscribe(TOPIC_TEMP_THRESHOLD)
-        self.client.subscribe(TOPIC_TEMP_TIME)
 
     def disconnect_actions(self, client, userdata, rc):
         print('MQTT disconnected')
@@ -53,22 +49,54 @@ class MQTT_Client:
     def message_actions(self, client, topic, payload):
         print(f'MQTT message on {topic}: {payload}')
 
-        if topic == TOPIC_TEMP_THRESHOLD:
+        if topic == ha_subscribe_topics['threshold']:
             self.temp_th = float(payload)
-        if topic == TOPIC_TEMP_TIME:
+        if topic == ha_subscribe_topics['waiting_time']:
             self.temp_time = float(payload)
         
     
     # -- Methods --
     def get_connected(self):
-        print('Connecting to MQTT broker...')
+        
+        # No need to "retry" connection
+        # miniMQTT handles that.
+        print(f'Connecting to MQTT broker at {self.client.broker}...')
         self.client.connect()
+                
 
     def loop(self):
         self.client.loop()
 
-    def publish(self):
-        pass
+    def subscribe(self):
+        for topic in ha_subscribe_topics.values():
+            print(f'Subscribing to topic at: {topic}...')
+            self.client.subscribe(topic)
+
+
+    def publish_temperature(self, topic, temperature):
+
+        # miniMQTT doesn't return publish acknowledgement.
+        # However, if publishing fails, it will raise an error.
+        try:
+            self.client.publish(topic, str(temperature), qos=1, retain=True)
+        except Exception as e:
+            print(f'MQTT Publish of temperature value failed: {e}')
+            return False 
+        return True
+
+    def publish_alert(self, topic, alarm_state):
+
+        if alarm_state == True:
+            payload = "true"
+        else:
+            payload = "false"
+
+        try:
+            self.client.publish(topic, payload, qos=1, retain=True)
+            return True
+        except Exception as e:
+            print(f'MQTT Publish of alarm state failed: {e}')
+            return False
 
 
         

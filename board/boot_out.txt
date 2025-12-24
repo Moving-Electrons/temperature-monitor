@@ -1,3 +1,4 @@
-Adafruit CircuitPython 9.2.3 on 2025-01-17; FeatherS2 with ESP32S2
+Adafruit CircuitPython 10.0.3 on 2025-10-17; FeatherS2 with ESP32S2
 Board ID:unexpectedmaker_feathers2
 UID:C7FD1A013163
+MAC:40:C8:FD:3F:90:06

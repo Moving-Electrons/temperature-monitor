@@ -75,7 +75,7 @@ class WiFiConnection:
         print("Connecting to %s"%self.ssid)
         for i in range(tries):
             try: 
-                print(f"trying {i} of {tries} tries.")
+                print(f"trying {i+1} of {tries} tries.")
                 wifi.radio.connect(self.ssid, self.password)
                 break
             except (ConnectionError) as error:
