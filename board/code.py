@@ -9,7 +9,6 @@ from post import Post
 from mqtt_manager import MQTT_Client
 from config import aio_feeds, ha_publish_topics
 
-
 # Get username and settings information
 try:
     from secrets import secrets
@@ -21,15 +20,18 @@ except ImportError:
 #gc.collect()
 
 # Constants
-AIO_POST_TIME = 60*5 
+AIO_POST_TIME = 60*5 # seconds
 HA_POST_TIME = 60*1
-ALERT_POST_TIME = 20 # (secs) Post time during alert
+ALERT_POST_TIME = 20 # Post time during alert
 LOOP_INTERVAL = 0.1 # seconds.
-DEFAULT_TEMP_TH = -12  # Originally -12 Celsius. CHANGE, depends on the Freezer temperature control. 
-DEFAULT_WAITING_TIME = 60*30 # Seconds. Waits this time before sending alarm when high temp. is detected.
-RETRY_TIMES = 3 # number of times to attempt to post before continuing execution.
-SENSOR_DISCONNECT_TEMP = -21 # Thermistor may be disconnected if temperature reading is below this value.
-SCREEN_ON_TIMER = 60 #seconds
+DEFAULT_TEMP_TH = -12  # CHANGE, depends on the Freezer temperature control. 
+DEFAULT_WAITING_TIME = 60*30 # Waits this time before sending alarm when high temp. is detected.
+RETRY_TIMES = 3 # Number of times to attempt to post before continuing execution.
+SCREEN_ON_TIMER = 60
+
+# Thermistor may be disconnected if temperature reading is below this value below.
+# check your freezer lowest temperature first.
+SENSOR_DISCONNECT_TEMP = -21.5 
 
 
 # Make sure the 2nd LDO is turned on
@@ -65,9 +67,9 @@ temp_info = oleddisplay.text_area((45,49), ".....", 2)
 # Wifi connection
 wificonnection = WiFiConnection(secrets["wifi_ssid"], secrets["wifi_password"])
 
-# Post class configuration
+# Initializing Post instance
 post = Post(wificonnection.pool)
-# MQTT class configuration
+# Initializing MQTT instance
 mqtt = MQTT_Client(wificonnection.pool, secrets["mqtt_broker"], secrets["mqtt_username"], secrets["mqtt_password"])
 
 # Timers and flags initialization
@@ -78,6 +80,7 @@ screen_on_time = time.monotonic()
 alert_timer_started = False
 alert_state = False
 first_pass = True
+sensor_connected = True
 
 # Defining standard posting times
 aio_post_time = AIO_POST_TIME
@@ -111,9 +114,8 @@ while True:
 
     # turns off oled screen after screen timer has passed and there is no
     # alert state
-    if (now - screen_on_time > SCREEN_ON_TIMER) and not alert_state:
+    if (now - screen_on_time > SCREEN_ON_TIMER) and not alert_state and sensor_connected:
         oleddisplay.display.sleep()
-
 
     if not wificonnection.connected():
         wificonnection.get_connected(RETRY_TIMES)
@@ -152,9 +154,11 @@ while True:
             continue
 
     if temperature_value < SENSOR_DISCONNECT_TEMP:
-        temp_info.text = "Sensor?"  
+        temp_info.text = "Sensor?"
+        sensor_connected = False
     else: 
         temp_info.text = f"{temperature_value:.2f} °C"
+        sensor_connected = True
     
     print(f'Temperature: {temperature_value:.2f} °C')
     if temperature_value > TEMP_THRESHOLD:
