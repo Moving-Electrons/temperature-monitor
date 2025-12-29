@@ -156,6 +156,7 @@ while True:
     if temperature_value < SENSOR_DISCONNECT_TEMP:
         temp_info.text = "Sensor?"
         sensor_connected = False
+        oleddisplay.display.wake()
     else: 
         temp_info.text = f"{temperature_value:.2f} °C"
         sensor_connected = True
